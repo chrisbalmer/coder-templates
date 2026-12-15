@@ -11,7 +11,7 @@ locals {
     infra  = "${var.image_registry}/coder-images-infra:2.3.0"
     golang = "${var.image_registry}/coder-images-golang:2.4.0"
     app    = "${var.image_registry}/coder-images-app:2.3.0"
-    cad    = "${var.image_registry}/coder-images-cad:2.0.0-rc.1"
+    cad    = "${var.image_registry}/coder-images-cad:2.0.0"
   }
 
   start = data.coder_workspace.me.start_count
@@ -168,6 +168,10 @@ module "coder-login" {
 }
 
 locals {
+  # The SolidCraft MCP server, headless, allowed the repo folder besides its own
+  # recovery and temp folders. Claude Code and OpenCode both get it on cad.
+  solidcraft_mcp_command = ["solidcraft-cli", "mcp", "--headless", "--compact", "--allow-path", local.workspace_path]
+
   solidcraft_mcp_reset = <<-EOT
     #!/usr/bin/env bash
     set -euo pipefail
@@ -186,14 +190,13 @@ module "claude-code" {
   workdir  = local.workspace_path
 
   # The cad image's SolidCraft MCP server, at Claude Code's user scope
-  # (~/.claude.json). Headless: there is no app window to drive. It may read
-  # and write designs in the repo folder, besides its own recovery and temp
-  # folders. Other images don't have solidcraft-cli, so they get nothing.
+  # (~/.claude.json). Other images don't have solidcraft-cli, so they get
+  # nothing.
   mcp = local.cad ? jsonencode({
     mcpServers = {
       solidcraft = {
-        command = "solidcraft-cli"
-        args    = ["mcp", "--headless", "--compact", "--allow-path", local.workspace_path]
+        command = local.solidcraft_mcp_command[0]
+        args    = slice(local.solidcraft_mcp_command, 1, length(local.solidcraft_mcp_command))
       }
     }
   }) : ""
@@ -225,6 +228,43 @@ module "herdr" {
   workdir          = local.workspace_path
   wait_for_scripts = flatten(module.claude-code[*].scripts)
   start_server     = data.coder_parameter.herdr_server.value == "true"
+}
+
+# OpenCode on cad, with the SolidCraft MCP server, so an agent can model
+# without a Claude Code login: opencode_config gives it a provider (an LLM
+# gateway) and a model. The module rewrites the global opencode.json from
+# opencode_config on every start, then adds the MCP server, so neither goes
+# stale. In `opencode run`, pass --auto: nothing else answers its permission
+# prompts.
+module "opencode" {
+  count                = local.cad ? local.start : 0
+  source               = "registry.coder.com/coder-labs/opencode/coder"
+  version              = "1.0.1"
+  agent_id             = coder_agent.main.id
+  workdir              = local.workspace_path
+  opencode_version     = "2.5.1"
+  base_opencode_config = var.opencode_config
+  mcp = jsonencode({
+    solidcraft = {
+      type    = "local"
+      command = local.solidcraft_mcp_command
+    }
+  })
+}
+
+resource "coder_app" "opencode" {
+  count        = local.cad ? local.start : 0
+  agent_id     = coder_agent.main.id
+  slug         = "opencode"
+  display_name = "OpenCode"
+  icon         = "/icon/opencode.svg"
+  open_in      = "slim-window"
+  command      = <<-EOT
+    #!/usr/bin/env bash
+    set -e
+    cd "${local.workspace_path}"
+    exec opencode --continue
+  EOT
 }
 
 module "vscode-web" {

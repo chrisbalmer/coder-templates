@@ -96,3 +96,21 @@ variable "agent_content_sources" {
     error_message = "agent_content_sources must be a JSON list of objects with a non-empty name, url and ref (neither starting with \"-\"), and optional skills and claude_plugin; no other keys."
   }
 }
+
+variable "opencode_config" {
+  type        = string
+  description = <<-EOF
+  OpenCode's configuration for CAD workspaces, as an opencode.json document
+  (OpenCode 2 format) in a JSON string: typically a provider for your LLM
+  gateway and a default model. It replaces the global opencode.json on every
+  start; the SolidCraft MCP server is added after it. Empty installs OpenCode
+  with no provider configured. Name a credential in the provider's "env" list
+  and give it to users as a Coder secret; never put one here.
+  EOF
+  default     = ""
+
+  validation {
+    condition     = var.opencode_config == "" || can(jsondecode(var.opencode_config))
+    error_message = "opencode_config must be empty or a JSON document."
+  }
+}

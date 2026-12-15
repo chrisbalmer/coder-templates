@@ -20,7 +20,9 @@ Every image has git, Python and uv, kubectl, sudo, the lab clients (`psql`,
 for network checks. The image can't be changed after the workspace
 is created. On `cad`, Claude Code has the SolidCraft MCP server (`solidcraft`)
 registered, running headless with access to the repo folder; `solidcraft-cli` and
-`import solidcraft` work from the shell too. CPU, memory, disk size, the repo, the lab toggles, the herdr settings and the CLI login can.
+`import solidcraft` work from the shell too, and OpenCode (an app, and `opencode`
+in a terminal) has the same server, with the model your admin configured, so you
+can model without a Claude Code login. In `opencode run`, pass `--auto`. CPU, memory, disk size, the repo, the lab toggles, the herdr settings and the CLI login can.
 
 ## Lab services
 
