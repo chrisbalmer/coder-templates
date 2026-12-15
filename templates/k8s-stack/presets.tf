@@ -92,3 +92,20 @@ data "coder_workspace_preset" "app" {
     herdr_server = "false"
   }
 }
+
+# tflint-ignore: terraform_unused_declarations
+data "coder_workspace_preset" "cad" {
+  name        = "CAD (SolidCraft)"
+  description = "Parametric 3D parts with the SolidCraft MCP server and Python; designs and exports in the repo. Not for app code."
+  icon        = "/emojis/1f4d0.png"
+  parameters = {
+    image        = "cad"
+    cpu          = "4"
+    memory       = "8"
+    lab_postgres = "false"
+    lab_minio    = "false"
+    lab_mysql    = "false"
+    herdr        = "true"
+    herdr_server = "false"
+  }
+}
