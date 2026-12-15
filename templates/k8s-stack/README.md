@@ -12,12 +12,15 @@ It has no graphical desktop.
 | Infrastructure | `infra` | 2 CPU / 4 GiB | none |
 | Go service | `golang` | 4 CPU / 8 GiB | Postgres |
 | App (Go + React) | `app` | 4 CPU / 8 GiB | Postgres, MinIO |
+| CAD (SolidCraft) | `cad` | 4 CPU / 8 GiB | none |
 
 Every image has git, Python and uv, kubectl, sudo, the lab clients (`psql`,
 `mysql`, and the MinIO client `mc`), and the GitHub, Gitea and Forgejo CLIs
 (`gh`, `tea`, `fj`), the Gitea/Forgejo MCP server `gitea-mcp` (installed, not configured), plus `nc`
 for network checks. The image can't be changed after the workspace
-is created. CPU, memory, disk size, the repo, the lab toggles, the herdr settings and the CLI login can.
+is created. On `cad`, Claude Code has the SolidCraft MCP server (`solidcraft`)
+registered, running headless with access to the repo folder; `solidcraft-cli` and
+`import solidcraft` work from the shell too. CPU, memory, disk size, the repo, the lab toggles, the herdr settings and the CLI login can.
 
 ## Lab services
 

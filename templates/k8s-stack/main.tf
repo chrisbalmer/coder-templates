@@ -11,9 +11,11 @@ locals {
     infra  = "${var.image_registry}/coder-images-infra:2.3.0"
     golang = "${var.image_registry}/coder-images-golang:2.4.0"
     app    = "${var.image_registry}/coder-images-app:2.3.0"
+    cad    = "${var.image_registry}/coder-images-cad:2.0.0-rc.1"
   }
 
   start = data.coder_workspace.me.start_count
+  cad   = data.coder_parameter.image.value == "cad"
 
   home_path      = "/home/coder"
   repo           = data.coder_parameter.repo.value
@@ -165,12 +167,40 @@ module "coder-login" {
   agent_id = coder_agent.main.id
 }
 
+locals {
+  solidcraft_mcp_reset = <<-EOT
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f="$HOME/.claude.json"
+    if [ -f "$f" ] && jq -e '.mcpServers.solidcraft' "$f" > /dev/null; then
+      jq 'del(.mcpServers.solidcraft)' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    fi
+  EOT
+}
+
 module "claude-code" {
   count    = local.start
   source   = "registry.coder.com/coder/claude-code/coder"
   version  = "5.5.1"
   agent_id = coder_agent.main.id
   workdir  = local.workspace_path
+
+  # The cad image's SolidCraft MCP server, at Claude Code's user scope
+  # (~/.claude.json). Headless: there is no app window to drive. It may read
+  # and write designs in the repo folder, besides its own recovery and temp
+  # folders. Other images don't have solidcraft-cli, so they get nothing.
+  mcp = local.cad ? jsonencode({
+    mcpServers = {
+      solidcraft = {
+        command = "solidcraft-cli"
+        args    = ["mcp", "--headless", "--compact", "--allow-path", local.workspace_path]
+      }
+    }
+  }) : ""
+  # ~/.claude.json is on the home volume and the module only adds servers, so
+  # an entry from an earlier start would keep its old arguments. Drop it first;
+  # the module's install step adds the current one back.
+  pre_install_script = local.cad ? local.solidcraft_mcp_reset : null
 }
 
 # Skills from the git repositories in agent_content_sources, for every coding

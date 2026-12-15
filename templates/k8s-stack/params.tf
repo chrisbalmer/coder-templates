@@ -37,6 +37,11 @@ data "coder_parameter" "image" {
     value       = "app"
     description = "Full-stack Go backend plus React/TypeScript frontend: everything in Go, plus Node.js LTS, pnpm and Helm."
   }
+  option {
+    name        = "CAD (SolidCraft)"
+    value       = "cad"
+    description = "3D parts with SolidCraft: its headless CLI, MCP server (registered with Claude Code) and Python client. Not for code-only work."
+  }
 }
 
 data "coder_parameter" "cpu" {
