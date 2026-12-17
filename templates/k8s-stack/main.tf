@@ -252,6 +252,20 @@ module "opencode" {
   })
 }
 
+# OpenCode reaches models through coderd's AI Gateway, which authenticates
+# with the owner's Coder API token, so each request is attributed to them and
+# logged (aibridge_* tables, Loki). opencode_config reads it with
+# {env:CODER_AI_GATEWAY_TOKEN}. This is the same full-scope session token the
+# coder_login parameter exposes, readable by every process in the workspace;
+# it is given only to cad, where OpenCode needs it. Coder rotates it on every
+# start.
+resource "coder_env" "ai_gateway_token" {
+  count    = local.cad ? local.start : 0
+  agent_id = coder_agent.main.id
+  name     = "CODER_AI_GATEWAY_TOKEN"
+  value    = data.coder_workspace_owner.me.session_token
+}
+
 resource "coder_app" "opencode" {
   count        = local.cad ? local.start : 0
   agent_id     = coder_agent.main.id
