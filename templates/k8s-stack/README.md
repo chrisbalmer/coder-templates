@@ -186,6 +186,11 @@ is made on every start and deleted when the workspace stops. Leave it off unless
 here often. Otherwise run `coder login` when you need it: that token stays in the CLI's config
 instead of the environment.
 
+On the `cad` image the same kind of token is always in the environment, as
+`CODER_AI_GATEWAY_TOKEN`, whatever this setting says: OpenCode uses it to reach models through
+Coder's AI Gateway, so its requests are made as you. It can do just as much, so the warning above
+applies to every `cad` workspace.
+
 ## Kubernetes access
 
 The workspace runs in its own namespace, `coder-<owner>-<workspace>`, and its
