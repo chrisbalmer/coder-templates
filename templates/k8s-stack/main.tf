@@ -244,10 +244,14 @@ module "opencode" {
   workdir              = local.workspace_path
   opencode_version     = "2.5.1"
   base_opencode_config = var.opencode_config
+  # codemode = false: SolidCraft's tools are offered as direct tool calls,
+  # not through OpenCode's execute tool, where the model writes JavaScript
+  # that calls them. A small local model did worse through that extra layer.
   mcp = jsonencode({
     solidcraft = {
-      type    = "local"
-      command = local.solidcraft_mcp_command
+      type     = "local"
+      command  = local.solidcraft_mcp_command
+      codemode = false
     }
   })
 }
