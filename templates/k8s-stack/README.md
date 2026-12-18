@@ -109,6 +109,9 @@ lists what was installed, and any repository it couldn't reach.
   session may not show them: run `/reload-plugins`**, or start a new session.
 - Plugins installed this way are set by the template (managed settings), so they **can't be
   turned off** inside the workspace.
+- On the `cad` image, SolidCraft's own guides (`solidcraft-modeling`, `solidcraft-editing`,
+  `solidcraft-checking` and the rest) are written to both folders on every start, from the
+  installed `solidcraft-cli`, so they always match its version.
 - Your own skills are safe: the template only updates or removes skills it installed itself, and
   never replaces a folder you created, unless it has the name of a skill the template installed
   earlier. If you have a skill with the same name as one it installs, yours stays and the

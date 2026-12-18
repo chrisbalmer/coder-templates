@@ -266,6 +266,42 @@ resource "coder_env" "ai_gateway_token" {
   value    = data.coder_workspace_owner.me.session_token
 }
 
+# SolidCraft's agent guides (solidcraft-modeling, -editing, -checking and the
+# rest) are built into solidcraft-cli, not shipped as skill folders, so no
+# agent's skill tool could load them. Write them out on every start, for this
+# image's own build, to ~/.agents/skills (OpenCode, Codex, Coder Agents) and
+# ~/.claude/skills (Claude Code). agent_content only touches the entries it
+# installed itself, so it leaves these alone.
+resource "coder_script" "solidcraft_skills" {
+  count              = local.cad ? local.start : 0
+  agent_id           = coder_agent.main.id
+  display_name       = "SolidCraft skills"
+  icon               = "/emojis/1f4d0.png"
+  run_on_start       = true
+  start_blocks_login = false
+  script             = <<-EOT
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    # Each guide is a line "solidcraft-<name>", then "  files: A, B, ..." a line later.
+    solidcraft-cli skill | awk '/^solidcraft-/ {name = $1} /^  files: / {sub(/^  files: /, ""); gsub(/, /, " "); print name, $0}' |
+      while read -r name files; do
+        for f in $files; do
+          mkdir -p "$tmp/$name/$(dirname "$f")"
+          solidcraft-cli skill "$name" "$f" > "$tmp/$name/$f"
+        done
+      done
+    [ -f "$tmp/solidcraft-modeling/SKILL.md" ] || { echo "solidcraft-cli skill listed no guides" >&2; exit 1; }
+    for dir in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+      mkdir -p "$dir"
+      rm -rf "$dir"/solidcraft-*
+      cp -R "$tmp"/. "$dir"/
+    done
+    echo "Installed: $(cd "$tmp" && echo solidcraft-*)"
+  EOT
+}
+
 resource "coder_app" "opencode" {
   count        = local.cad ? local.start : 0
   agent_id     = coder_agent.main.id
